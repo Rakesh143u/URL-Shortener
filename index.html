@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>URL Shortener</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 400px;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+            margin-top: 15px;
+        }
+
+        .success a {
+            color: blue;
+            text-decoration: none;
+        }
+
+        .success a:hover {
+            text-decoration: underline;
+        }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h2>URL Shortener</h2>
+            <input type="text" id="url" placeholder="Enter URL">
+            <input type="text" id="custom" placeholder="Custom Name (optional)">
+            <button onclick="shorten()">Shorten</button>
+            <div id="result" class="result"></div>
+            <div id="error" class="error"></div>
+        </div>
+        <script>
+            function shorten(){
+                const url = document.getElementById("url").value.trim();
+                const custom = document.getElementById("custom").value.trim();
+
+                const resultDiv = document.getElementById("result");
+                const errorDiv = document.getElementById("error");
+                resultDiv.innerHTML = "";
+                errorDiv.innerHTML = "";
+                if(!url){
+                    errorDiv.innerText = "Please enter a URL";
+                    return;
+                }
+                let endpoint = "http://localhost:8080/api/url/shorten";
+
+                if (custom) {
+                    endpoint += "/" + encodeURIComponent(custom);
+                }
+
+                fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "text/plain"
+                    },
+                    body: url
+                })
+                .then(async res => {
+                    const contentType = res.headers.get("content-type");
+                    let data;
+
+                    if (contentType && contentType.includes("application/json")) {
+                        data = await res.json();
+                    } else {
+                        const text = await res.text();
+                        data = { shortUrl: text };
+                    }
+
+                    if (!res.ok) {
+                        throw new Error(data.error || "Something went wrong");
+                    }
+
+                    return data;
+                })
+                .then(data => {
+                    resultDiv.className = "result success";
+                    resultDiv.innerHTML = `
+                        Short URL: <br>
+                        <a href="${data.shortUrl}" target="_blank">${data.shortUrl}</a>
+                    `;
+                })
+                .catch(err => {
+                    errorDiv.innerText = err.message;
+                });
+            }
+            
+        </script>
+    </body>
+</html>
